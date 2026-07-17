@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybermath: Neon Defense</title>
+    <!-- Google Fonts: Orbitron & Rajdhani para estética cyberpunk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+    <!-- Efecto CRT Scanlines de Fondo -->
+    <div class="scanlines"></div>
+
+    <div class="app-container">
+        <!-- Cabecera del Juego -->
+        <header class="game-header">
+            <div class="header-logo">
+                <span class="logo-text">CYBERMATH</span>
+                <span class="logo-subtext">NEON DEFENSE</span>
+            </div>
+
+            <!-- Stats del Jugador -->
+            <div class="header-stats">
+                <div class="stat-box" id="stat-lives">
+                    <span class="stat-label">VIDAS</span>
+                    <span class="stat-value neon-pink">20</span>
+                </div>
+                <div class="stat-box" id="stat-gold">
+                    <span class="stat-label">NANO-ORO</span>
+                    <span class="stat-value neon-yellow">400</span>
+                </div>
+                <div class="stat-box" id="stat-wave">
+                    <span class="stat-label">RONDA</span>
+                    <span class="stat-value neon-cyan" id="wave-counter">0</span>
+                </div>
+                <div class="stat-box level-container">
+                    <div class="level-badge">LVL <span id="player-level">1</span></div>
+                    <div class="xp-bar-wrapper">
+                        <div class="xp-bar-progress" id="xp-progress" style="width: 0%;"></div>
+                        <span class="xp-text" id="xp-text">0 / 100 XP</span>
+                    </div>
+                </div>
+                <div class="stat-box" id="stat-skill-points">
+                    <span class="stat-label">PTOS. HAB.</span>
+                    <span class="stat-value neon-purple" id="skill-points-counter">0</span>
+                </div>
+            </div>
+
+            <!-- Selectores y Audio -->
+            <div class="header-controls">
+                <div class="control-group">
+                    <label for="map-select" class="control-label">MAPA</label>
+                    <select id="map-select" class="cyber-select">
+                        <option value="map1">Suma Lineal</option>
+                        <option value="map2">Espiral Logarítmica</option>
+                        <option value="map3">Fractal Bifurcado</option>
+                        <option value="map4">Matriz Cuántica</option>
+                        <option value="map5">Anillo de Singularidad</option>
+                        <option value="map6">Caos Asintótico</option>
+                    </select>
+                </div>
+                
+                <div class="audio-controls">
+                    <button id="btn-mute" class="btn-icon" title="Silenciar Todo">
+                        <svg class="icon-speaker" viewBox="0 0 24 24" width="20" height="20">
+                            <path fill="currentColor" d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z"/>
+                        </svg>
+                    </button>
+                    <div class="slider-group">
+                        <span class="slider-label">MUS</span>
+                        <input type="range" id="volume-music" min="0" max="100" value="50" class="cyber-slider">
+                    </div>
+                    <div class="slider-group">
+                        <span class="slider-label">SFX</span>
+                        <input type="range" id="volume-sfx" min="0" max="100" value="70" class="cyber-slider">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenido Principal -->
+        <main class="game-main">
+            <!-- Contenedor del Canvas de Juego -->
+            <div class="canvas-panel">
+                <div class="canvas-wrapper">
+                    <canvas id="game-canvas" width="800" height="600"></canvas>
+                    <!-- Alertas flotantes en pantalla (Inicio ronda, Derrota, Victoria, Niveles) -->
+                    <div id="game-overlay-message" class="overlay-message hidden">
+                        <h1 class="overlay-title">RONDA 1</h1>
+                        <p class="overlay-subtitle">PREPÁRATE</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Lateral (Tienda, Controles, Estadísticas) -->
+            <aside class="sidebar-panel">
+                <!-- Controles de Estado de Juego -->
+                <section class="sidebar-section game-controls">
+                    <h3 class="section-title">CONTROL TEMPORAL</h3>
+                    <div class="speed-buttons">
+                        <button id="btn-pause" class="btn-cyber btn-speed" title="Pausar juego">PAUSA</button>
+                        <button id="btn-speed-1" class="btn-cyber btn-speed active" title="Velocidad normal">1x</button>
+                        <button id="btn-speed-2" class="btn-cyber btn-speed" title="Velocidad rápida">2x</button>
+                        <button id="btn-speed-4" class="btn-cyber btn-speed" title="Velocidad súper rápida">4x</button>
+                    </div>
+                    <div class="action-buttons">
+                        <button id="btn-start-wave" class="btn-cyber btn-primary">INICIAR OLEADA</button>
+                        <div class="checkbox-wrapper">
+                            <input type="checkbox" id="check-autostart" class="cyber-checkbox">
+                            <label for="check-autostart" class="checkbox-label">AUTO-INICIAR</label>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Tienda de Torretas -->
+                <section class="sidebar-section turret-shop">
+                    <h3 class="section-title">ARMAMENTO MATEMÁTICO</h3>
+                    <div class="shop-grid">
+                        <!-- Torreta Suma -->
+                        <button class="shop-item" data-turret="addition" id="shop-addition">
+                            <div class="shop-icon neon-pink-text">+</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Suma</span>
+                                <span class="shop-cost neon-yellow-text">100 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 1</div>
+                        </button>
+                        
+                        <!-- Torreta Resta -->
+                        <button class="shop-item locked" data-turret="subtraction" id="shop-subtraction">
+                            <div class="shop-icon neon-yellow-text">-</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Resta</span>
+                                <span class="shop-cost neon-yellow-text">150 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 2</div>
+                        </button>
+
+                        <!-- Torreta Multiplicación -->
+                        <button class="shop-item locked" data-turret="multiplication" id="shop-multiplication">
+                            <div class="shop-icon neon-cyan-text">×</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Multiplicar</span>
+                                <span class="shop-cost neon-yellow-text">250 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 3</div>
+                        </button>
+
+                        <!-- Torreta División -->
+                        <button class="shop-item locked" data-turret="division" id="shop-division">
+                            <div class="shop-icon neon-green-text">÷</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Dividir</span>
+                                <span class="shop-cost neon-yellow-text">350 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 4</div>
+                        </button>
+
+                        <!-- Torreta Potencia -->
+                        <button class="shop-item locked" data-turret="power" id="shop-power">
+                            <div class="shop-icon neon-purple-text">^</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Potencia</span>
+                                <span class="shop-cost neon-yellow-text">500 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 5</div>
+                        </button>
+
+                        <!-- Torreta Raíz Cuadrada -->
+                        <button class="shop-item locked" data-turret="root" id="shop-root">
+                            <div class="shop-icon neon-orange-text">√</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Raíz</span>
+                                <span class="shop-cost neon-yellow-text">600 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 6</div>
+                        </button>
+
+                        <!-- Torreta Igualdad -->
+                        <button class="shop-item locked" data-turret="equality" id="shop-equality">
+                            <div class="shop-icon neon-silver-text">=</div>
+                            <div class="shop-details">
+                                <span class="shop-name">Igualdad</span>
+                                <span class="shop-cost neon-yellow-text">800 N</span>
+                            </div>
+                            <div class="shop-level-req">Lvl 7</div>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Panel de Información -->
+                <section class="sidebar-section info-panel">
+                    <h3 class="section-title">DATOS DE ENLACE</h3>
+                    <div id="info-empty" class="info-content">
+                        <p class="placeholder-text">Selecciona una torreta de la tienda para construirla (recuerda colocarla "a su vera" del camino).</p>
+                        <p class="placeholder-text">O selecciona una torreta del mapa para ver sus detalles y mejorarla.</p>
+                    </div>
+                    <div id="info-details" class="info-content hidden">
+                        <div class="info-header">
+                            <h4 id="info-name" class="neon-pink-text">Torreta</h4>
+                            <span id="info-level" class="level-label">Nivel 1</span>
+                        </div>
+                        <div class="info-stats">
+                            <div class="info-stat"><span class="label">Daño</span><span class="value" id="info-stat-damage">10</span></div>
+                            <div class="info-stat"><span class="label">Cadencia</span><span class="value" id="info-stat-firerate">1.5 /s</span></div>
+                            <div class="info-stat"><span class="label">Alcance</span><span class="value" id="info-stat-range">120px</span></div>
+                            <div class="info-stat" id="info-stat-special-row"><span class="label" id="info-stat-special-label">Especial</span><span class="value" id="info-stat-special-val">-</span></div>
+                        </div>
+                        <!-- Modos de objetivo para torretas -->
+                        <div class="info-target-select">
+                            <label for="target-mode" class="label">Prioridad:</label>
+                            <select id="target-mode" class="cyber-select">
+                                <option value="first">Primero</option>
+                                <option value="last">Último</option>
+                                <option value="strongest">Más Fuerte</option>
+                                <option value="weakest">Más Débil</option>
+                            </select>
+                        </div>
+                        <div class="info-actions">
+                            <button id="btn-upgrade-turret" class="btn-cyber btn-primary">MEJORAR (<span id="upgrade-cost">100</span> N)</button>
+                            <button id="btn-sell-turret" class="btn-cyber btn-danger">VENDER (<span id="sell-value">50</span> N)</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Botón Árbol de Habilidades -->
+                <button id="btn-open-skills" class="btn-cyber btn-glow btn-purple">
+                    <span class="btn-content">MATRIZ DE HABILIDADES</span>
+                </button>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Modal del Árbol de Habilidades -->
+    <div id="skills-modal" class="modal-overlay hidden">
+        <div class="modal-container">
+            <header class="modal-header">
+                <h2>MATRIZ DE HABILIDADES PERMANENTES</h2>
+                <button id="btn-close-skills" class="btn-close">&times;</button>
+            </header>
+            <div class="modal-body">
+                <div class="skills-intro">
+                    <p>Invierte tus <span class="neon-purple-text">Puntos de Habilidad</span> obtenidos al subir de nivel para hackear permanentemente los límites de tus torretas e ingresos.</p>
+                    <div class="sp-indicator">
+                        PUNTOS DISPONIBLES: <span id="modal-sp-counter" class="neon-purple">0</span>
+                    </div>
+                </div>
+
+                <div class="skills-tree-grid">
+                    <!-- Rama de Ofensiva -->
+                    <div class="skill-branch" id="branch-offense">
+                        <h3 class="branch-title neon-pink-text">Rama Operacional (+)</h3>
+                        <div class="skill-card" data-skill="damage_boost">
+                            <div class="skill-header">
+                                <h4>Amplificación de Daño</h4>
+                                <span class="skill-level" id="lvl-damage_boost">0 / 5</span>
+                            </div>
+                            <p class="skill-desc">Aumenta el daño de todas las torretas en +12% por nivel.</p>
+                            <button class="btn-cyber btn-upgrade-skill" data-skill="damage_boost">HACKEAR (1 SP)</button>
+                        </div>
+                        
+                        <div class="skill-card" data-skill="range_boost">
+                            <div class="skill-header">
+                                <h4>Expansión del Espectro</h4>
+                                <span class="skill-level" id="lvl-range_boost">0 / 5</span>
+                            </div>
+                            <p class="skill-desc">Aumenta el alcance de todas las torretas en +8% por nivel.</p>
+                            <button class="btn-cyber btn-upgrade-skill" data-skill="range_boost">HACKEAR (1 SP)</button>
+                        </div>
+                    </div>
+
+                    <!-- Rama de Cadencia / Área -->
+                    <div class="skill-branch" id="branch-utility">
+                        <h3 class="branch-title neon-cyan-text">Rama Funcional (×)</h3>
+                        <div class="skill-card" data-skill="speed_boost">
+                            <div class="skill-header">
+                                <h4>Aceleración del Ciclo</h4>
+                                <span class="skill-level" id="lvl-speed_boost">0 / 5</span>
+                            </div>
+                            <p class="skill-desc">Aumenta la cadencia de disparo (velocidad de ataque) en +10% por nivel.</p>
+                            <button class="btn-cyber btn-upgrade-skill" data-skill="speed_boost">HACKEAR (1 SP)</button>
+                        </div>
+
+                        <div class="skill-card" data-skill="aoe_boost">
+                            <div class="skill-header">
+                                <h4>Magnitud de Impacto</h4>
+                                <span class="skill-level" id="lvl-aoe_boost">0 / 5</span>
+                            </div>
+                            <p class="skill-desc">Aumenta el radio del área de efecto de la torreta de Multiplicación y Potencia en +12% por nivel.</p>
+                            <button class="btn-cyber btn-upgrade-skill" data-skill="aoe_boost">HACKEAR (1 SP)</button>
+                        </div>
+                    </div>
+
+                    <!-- Rama de Economía y Efectos -->
+                    <div class="skill-branch" id="branch-economy">
+                        <h3 class="branch-title neon-yellow-text">Rama de Datos (=)</h3>
+                        <div class="skill-card" data-skill="gold_boost">
+                            <div class="skill-header">
+                                <h4>Criptominado de Kills</h4>
+                                <span class="skill-level" id="lvl-gold_boost">0 / 5</span>
+                            </div>
+                            <p class="skill-desc">Otorga +15% de Nano-Oro adicional por cada enemigo destruido.</p>
+                            <button class="btn-cyber btn-upgrade-skill" data-skill="gold_boost">HACKEAR (1 SP)</button>
+                        </div>
+
+                        <div class="skill-card" data-skill="slow_boost">
+                            <div class="skill-header">
+                                <h4>Fricción Algorítmica</h4>
+                                <span class="skill-level" id="lvl-slow_boost">0 / 5</span>
+                            </div>
+                            <p class="skill-desc">La torreta de Resta y Raíz ralentizan un +10% más por nivel.</p>
+                            <button class="btn-cyber btn-upgrade-skill" data-skill="slow_boost">HACKEAR (1 SP)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button id="btn-close-skills-footer" class="btn-cyber btn-danger">CERRAR MATRIZ</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modal de Fin de Juego (Game Over) -->
+    <div id="gameover-modal" class="modal-overlay hidden">
+        <div class="modal-container gameover-container">
+            <header class="modal-header gameover-header">
+                <h2 class="neon-pink-text">SISTEMA INVASOR DETECTADO</h2>
+            </header>
+            <div class="modal-body gameover-body">
+                <div class="gameover-glitch">JUEGO TERMINADO</div>
+                <p class="gameover-desc">Tu núcleo principal ha colapsado. Las defensas de la matriz han fallado por completo.</p>
+                <div class="gameover-stats">
+                    <p>Rondas Sobrevividas: <span id="gameover-waves" class="neon-cyan">0</span></p>
+                    <p>Nivel del Jugador: <span id="gameover-level" class="neon-purple">1</span></p>
+                </div>
+                <button id="btn-restart-game" class="btn-cyber btn-primary btn-restart btn-glow">REINICIAR NÚCLEO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cargar archivo principal de Javascript -->
+    <script src="game.js"></script>
+</body>
+</html>
